@@ -202,7 +202,8 @@ func faceSettled(v *eqView) bool {
 		math.Abs(f.eyeH-target.eyeH) < 0.003 && math.Abs(f.tilt-target.tilt) < 0.003 && f.dots < 0.02
 }
 
-// faceColors are the face's strokes and glow: a cool white glowing a little in the phase's color, dim
+// faceColors are the face's strokes and glow: a cool white glowing a little in the phase's color (the
+// theme's accent when at ease), dim
 // reds at night, and on a light ground a dark ink with no glow at all.
 func faceColors(phase string, night bool, ground color.RGBA) (ink, glow color.RGBA, glows bool) {
 	switch {
@@ -221,7 +222,9 @@ func faceColors(phase string, night bool, ground color.RGBA) (ink, glow color.RG
 	case phase == "thinking":
 		return color.RGBA{242, 238, 255, 255}, color.RGBA{150, 100, 255, 255}, true
 	}
-	return color.RGBA{255, 250, 240, 255}, color.RGBA{255, 170, 90, 255}, true
+	// At ease, and glad: the theme's own colors, its text a little brighter for the strokes and its accent
+	// for the glow, so the face wears the screen's palette (a green theme gives a green glow).
+	return mix(cream, color.RGBA{255, 255, 255, 255}, 0.6), amber, true
 }
 
 // drawFace draws the face in the middle of band, over ground, for the turn in v at now.
