@@ -34,6 +34,7 @@ func (s *fakeSession) Audio(p []int16) error {
 	s.mu.Unlock()
 	return nil
 }
+func (s *fakeSession) StartOfSpeech() error { return nil }
 func (s *fakeSession) EndOfSpeech() error { s.mu.Lock(); s.ended++; s.mu.Unlock(); return nil }
 func (s *fakeSession) ToolResult(id, name, out string) error {
 	s.mu.Lock()

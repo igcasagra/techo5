@@ -216,6 +216,21 @@ func (s *Session) Events() <-chan Event { return s.events }
 // Audio sends a piece of the microphone, 16 kHz.
 func (s *Session) Audio(pcm16k []int16) error { return s.write(s.codec.audio(pcm16k)) }
 
+// StartOfSpeech says the person is about to speak again in a session already open. Only a provider
+// whose turns are marked by the device needs it.
+func (s *Session) StartOfSpeech() error {
+	c, ok := s.codec.(interface{ startOfSpeech() []any })
+	if !ok {
+		return nil
+	}
+	for _, m := range c.startOfSpeech() {
+		if err := s.write(m); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // EndOfSpeech says the person has finished, and asks for the answer.
 func (s *Session) EndOfSpeech() error {
 	for _, m := range s.codec.endOfSpeech() {

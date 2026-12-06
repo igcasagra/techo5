@@ -95,6 +95,10 @@ func (g *gemini) audio(pcm16k []int16) any {
 	}}
 }
 
+func (g *gemini) startOfSpeech() []any {
+	return []any{map[string]any{"realtimeInput": map[string]any{"activityStart": map[string]any{}}}}
+}
+
 func (g *gemini) endOfSpeech() []any {
 	return []any{map[string]any{"realtimeInput": map[string]any{"activityEnd": map[string]any{}}}}
 }

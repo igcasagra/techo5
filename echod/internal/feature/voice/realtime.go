@@ -133,6 +133,7 @@ type rtTurn struct {
 }
 
 type rtSession interface {
+	StartOfSpeech() error
 	Audio([]int16) error
 	EndOfSpeech() error
 	ToolResult(callID, name, output string) error
@@ -212,10 +213,12 @@ func (r *rtBackend) resume(gen int) error {
 		slog.Debug("realtime: a resume for a turn already over, not opened")
 		return nil
 	}
-	if r.turn != nil {
+	if t := r.turn; t != nil {
+		t.send.Lock()
 		r.mu.Unlock()
+		defer t.send.Unlock()
 		slog.Info("realtime: keeping the session open for the follow-up")
-		return nil
+		return t.sess.StartOfSpeech()
 	}
 	r.mu.Unlock()
 	return r.startFrom(gen)
