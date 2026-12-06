@@ -3620,6 +3620,9 @@ func (d *Display) frame() (next time.Duration) {
 		}
 		return eqFrame // the bars are moving
 	}
+	if s.phase == "idle" && !s.showVolume && s.style.style() == styleFaceClock {
+		return waveFrame // the face blinks and looks about: ten frames a second
+	}
 	if s.showWeather || s.nowPlaying {
 		wait := time.Until(now.Truncate(idleFrame).Add(idleFrame))
 		if s.hasLyric && s.lyric.In > 0 && s.lyric.In < wait {

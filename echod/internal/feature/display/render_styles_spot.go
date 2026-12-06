@@ -89,6 +89,8 @@ func (r *roundRenderer) styledClockFace(s roundScene, style string) {
 		r.overlapFace(s)
 	case styleWeather:
 		r.weatherStyleFace(s)
+	case styleFaceClock:
+		r.bigFace(s)
 	}
 }
 

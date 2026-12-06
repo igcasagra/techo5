@@ -157,6 +157,8 @@ func (r *renderer) styledClock(s scene, style string) {
 	case styleWeather:
 		r.weatherStyle(s, box)
 		corner = false
+	case styleFaceClock:
+		r.faceClockStyle(s, box)
 	}
 	if glance {
 		r.glanceStrip(s.glance, s.callButton, s.strip)

@@ -41,6 +41,7 @@ const (
 	styleStack     = "stack"
 	styleOverlap   = "overlap"
 	styleWeather   = "weather"
+	styleFaceClock = "faceclock"
 )
 
 // clockStyles are the choices, as the screen and Home Assistant name them, with what the config keeps.
@@ -63,6 +64,7 @@ var clockStyles = []struct {
 	{"Stack", styleStack},
 	{"Overlap", styleOverlap},
 	{"Weather", styleWeather},
+	{"Face", styleFaceClock},
 }
 
 func clockStyleIndex() int {
@@ -123,6 +125,8 @@ func clockStyleName(i int) string {
 		return tr("clock_style_overlap")
 	case styleWeather:
 		return tr("weather")
+	case styleFaceClock:
+		return "Face"
 	}
 	return clockStyles[i].label
 }
