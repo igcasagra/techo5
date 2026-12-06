@@ -24,6 +24,12 @@ var closings = map[string]bool{
 	"arrivederci": true, "lascia stare": true,
 	"obrigado": true, "obrigada": true, "muito obrigado": true, "muito obrigada": true,
 	"é só isso": true, "só isso": true, "tchau": true, "deixa pra lá": true,
+	"valeu": true, "valeu mesmo": true, "brigado": true, "brigada": true, "obrigadão": true,
+	"muito obrigado jarvis": true, "é isso": true, "é isso aí": true, "é só": true, "só isso mesmo": true,
+	"por enquanto é só": true, "por enquanto é isso": true, "era só isso": true, "era isso": true,
+	"pode parar": true, "pode parar de ouvir": true, "para de ouvir": true, "pare de ouvir": true,
+	"chega": true, "fim": true, "encerrar": true, "pode encerrar": true, "nada mais": true,
+	"não precisa": true, "não precisa mais": true, "até mais": true, "até logo": true, "falou": true,
 	"спасибо": true, "большое спасибо": true, "это всё": true, "это все": true, "пока": true,
 	"до свидания": true, "неважно": true,
 	"ありがとう": true, "ありがとうございます": true, "以上": true, "以上です": true, "もういい": true,
@@ -37,6 +43,9 @@ var closingFillers = [][]string{
 	{"got", "it"}, {"sounds", "good"}, {"yes"}, {"yep"}, {"no"},
 	// "O.K." comes apart at its periods.
 	{"o", "k"},
+	// Portuguese fillers.
+	{"beleza"}, {"blz"}, {"certo"}, {"tá"}, {"ta"}, {"tá", "bom"}, {"ta", "bom"}, {"tudo", "bem"},
+	{"entendi"}, {"show"}, {"legal"}, {"ótimo"}, {"otimo"}, {"perfeito"}, {"combinado"}, {"sim"},
 }
 
 // closingPhrase is whether text is nothing but a way of ending the conversation: case, spacing and

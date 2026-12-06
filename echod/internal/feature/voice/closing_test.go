@@ -19,6 +19,10 @@ func TestClosingPhrase(t *testing.T) {
 		"Ok.": false, "Ok, what time is it?": false, "Thanks and turn off the lights.": false,
 		"Ok ok thanks": false, "Thanks Emily and Jarvis": false, "Emily": false,
 		"O.K., thank you.": true, "Yes, thank you.": true, "No, thanks.": true, "Sounds good, bye!": true,
+		// Portuguese.
+		"Ok, obrigado.": true, "Ok obrigado Jarvis": true, "Beleza, valeu!": true, "Tá bom, obrigado.": true,
+		"Pode parar de ouvir.": true, "Certo, é só isso.": true, "Obrigado.": true,
+		"Ok, que horas são?": false, "Obrigado, e liga a luz": false, "Beleza.": false,
 	} {
 		if got := closingPhrase(text); got != want {
 			t.Errorf("closingPhrase(%q) = %v, want %v", text, got, want)
