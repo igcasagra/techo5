@@ -78,6 +78,36 @@ func faceFor(phase string, t float64) faceLook {
 		f.happy = 1
 		f.mouthW, f.mouthSmile = 0.2, 0.045
 		f.blinkEvery = 0
+	case "sleepy":
+		// Fork: the idle face at night, the eyes half shut and sinking, a small flat mouth, a slow blink.
+		f.eyeH = 0.07
+		f.lookY = 0.035
+		f.tilt = 0.045 + 0.012*math.Sin(t*0.5)
+		f.mouthW, f.mouthSmile = 0.1, 0.004
+		f.glow = 0.03
+		f.blinkEvery = 9
+	case "alert":
+		// Fork: something needs attention. Wide, unblinking eyes and a small round mouth.
+		f.eyeW, f.eyeH, f.eyeR = 0.2, 0.35, 0.3
+		f.gap = 0.3
+		f.lookY = -0.01
+		f.mouthW, f.mouthOpen, f.mouthSmile = 0.1, 0.07, 0
+		f.glow = 0.07
+		f.blinkEvery = 0
+	case "confused":
+		// Fork: did not understand, or something failed. Head tilted, eyes off to one side, mouth askew.
+		f.eyeH = 0.2
+		f.tilt = 0.12 + 0.02*math.Sin(t*1.3)
+		f.lookX, f.lookY = 0.06, -0.04
+		f.mouthW, f.mouthX, f.mouthTilt, f.mouthSmile = 0.14, -0.04, 0.3, -0.012
+		f.blinkEvery = 5
+	case "happy":
+		// Fork: a greeting, or a task done. Smiling eyes, a wide smile and a little sway.
+		f.happy = 1
+		f.mouthW, f.mouthSmile = 0.3, 0.07
+		f.tilt = 0.04 * math.Sin(t*3)
+		f.glow = 0.06
+		f.blinkEvery = 0
 	}
 	return f
 }
@@ -180,6 +210,12 @@ func faceColors(phase string, night bool, ground color.RGBA) (ink, glow color.RG
 		return color.RGBA{255, 96, 70, 255}, color.RGBA{170, 24, 12, 255}, true
 	case luma(ground.R, ground.G, ground.B) > 128:
 		return mix(ground, color.RGBA{0, 0, 0, 255}, 0.85), ground, false
+	case phase == "sleepy":
+		return color.RGBA{190, 205, 255, 255}, color.RGBA{60, 80, 170, 255}, true
+	case phase == "alert":
+		return color.RGBA{255, 244, 230, 255}, color.RGBA{255, 90, 50, 255}, true
+	case phase == "confused":
+		return color.RGBA{255, 248, 225, 255}, color.RGBA{240, 190, 60, 255}, true
 	case phase == "listening":
 		return color.RGBA{238, 246, 255, 255}, color.RGBA{70, 160, 255, 255}, true
 	case phase == "thinking":
