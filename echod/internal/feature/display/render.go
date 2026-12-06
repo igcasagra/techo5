@@ -33,6 +33,7 @@ import (
 	"github.com/HuskerMinion/techo5/echod/internal/feature/video"
 	"github.com/HuskerMinion/techo5/echod/internal/layout"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/hass"
+	"github.com/HuskerMinion/techo5/echod/internal/lib/jarvisdash"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/locale"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/rainbow"
 )
@@ -74,6 +75,9 @@ type scene struct {
 
 	// glance is the glance strip's chips (feature/home/glance.go), drawn at the foot of the clock page.
 	glance []home.Chip
+
+	// jarvis is the Jarvis server's last answer, for the agenda card the Face clock turns to (jarvis_card.go).
+	jarvis jarvisdash.Snapshot
 
 	// volume is shown while it moves: the step out of media.VolumeSteps.
 	volume     int

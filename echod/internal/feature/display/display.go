@@ -71,6 +71,7 @@ import (
 	"github.com/HuskerMinion/techo5/echod/internal/hardware/touch"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/fonts"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/hass"
+	"github.com/HuskerMinion/techo5/echod/internal/lib/jarvisdash"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/keepawake"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/safe"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/wifi"
@@ -1925,6 +1926,9 @@ func (d *Display) gesture(g touch.Gesture) {
 			d.toggleMusic()
 			return
 		}
+		if idle && d.jarvisCardTap(time.Now()) {
+			return // fork: a tap on the Jarvis agenda card brings the clock back
+		}
 		// The clock itself: a voice turn, unless the Tap on the clock setting says the dashboard, the
 		// deck, a panel's apps, or nothing. A turn under way still takes the tap either way, as the way to
 		// stop or answer it, and with no dashboard set up a tap meant for one starts a turn rather than
@@ -3144,6 +3148,9 @@ func (d *Display) frame() (next time.Duration) {
 	s.alarms = alarm.Get().View(now)
 	s.timers = timer.Get().List(now)
 	s.glance = home.Get().Glance()
+	if clockStyle() == styleFaceClock {
+		s.jarvis = jarvisdash.Get() // fork: the agenda card (jarvis_card.go)
+	}
 	if view.Phase == "idle" && (view.Heard != "" || view.Reply != "" || view.Failed != "") && now.Sub(at) < linger() {
 		s.phase = "lingering"
 		s.failed = failedShown(view.Failed)

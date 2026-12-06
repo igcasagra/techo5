@@ -11,6 +11,10 @@ import (
 // the date beside it on the right. At night the face sleeps; a mood asked for (face_mood.go) shows on
 // it for a while, whatever the hour.
 func (r *renderer) faceClockStyle(s scene, box image.Rectangle) {
+	if jarvisCardOn(s.now, s.jarvis) {
+		r.jarvisAgendaCard(s, box) // fork: today's agenda, in turn with the clock (jarvis_card.go)
+		return
+	}
 	phase := faceClockPhase(s)
 	v := &eqView{style: "face", phase: phase, night: nightNow(s.now), quiet: true}
 	split := box.Min.X + box.Dx()*44/100
