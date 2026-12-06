@@ -129,8 +129,6 @@ func (l *linkWatch) downLocked(now time.Time) string {
 		return linkUp
 	case l.noWifi:
 		return linkNoWifi
-	case l.homeSeen || homeKnownNow():
-		return linkNoHome
 	}
 	return linkUp
 }
