@@ -746,6 +746,7 @@ func build() *Display {
 	video.Get().Changed.Listen(func(struct{}) { d.wake() })
 	houseword.Get().Changed.Listen(func(struct{}) { d.wake() })
 	assistant.SetScreen(d.showPage)
+	assistant.SetFocus(d.focusAsked) // fork: start_focus / stop_focus (jarvis_focus.go)
 	return d
 }
 

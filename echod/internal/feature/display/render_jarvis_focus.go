@@ -8,8 +8,8 @@ import (
 )
 
 // jarvisFocusCard is the Focus countdown in the clock's place: a ring that empties on the left, the time
-// large on the right with a line under it saying what a tap does. Before a focus it is the invitation,
-// with the full length; when one ends it says so, the ring blinking.
+// large on the right with a line under it saying what a tap does. It is up only while a focus runs;
+// when one ends it says so, the ring blinking.
 func (r *renderer) jarvisFocusCard(s scene, box image.Rectangle) {
 	r.setDateAt(image.Rectangle{}) // the date is not on the screen: a tap here is not a tap on the calendar
 	ph, left := focusAt(s.now)
@@ -19,7 +19,7 @@ func (r *renderer) jarvisFocusCard(s scene, box image.Rectangle) {
 	switch ph {
 	case focusRunning:
 		big, label = focusClock(left), "Foco"
-		frac = float64(left) / float64(focusLen)
+		frac = float64(left) / float64(max(focusTotal.Load(), 1))
 		hint = "Toque para cancelar"
 		if focusArmed(s.now) {
 			hint = "Toque de novo para cancelar"
@@ -30,7 +30,7 @@ func (r *renderer) jarvisFocusCard(s scene, box image.Rectangle) {
 			frac = 0 // the ring blinks, full then empty
 		}
 	default:
-		big, label, hint = focusClock(focusLen), "Foco", "Toque para iniciar"
+		big, label, hint = focusClock(focusDefault), "Foco", ""
 	}
 
 	split := box.Min.X + box.Dx()*40/100

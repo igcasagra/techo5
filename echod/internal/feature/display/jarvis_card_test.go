@@ -36,8 +36,8 @@ func TestJarvisCardTurns(t *testing.T) {
 			off++
 		}
 	}
-	if on != 2 || off != 6 {
-		t.Errorf("in 8 turns the agenda was up %d and the rest %d, want 2 and 6", on, off)
+	if on != 4 || off != 4 {
+		t.Errorf("in 8 turns the agenda was up %d and the clock %d, want 4 and 4", on, off)
 	}
 	if jarvisCardOn(day, jarvisdash.Snapshot{}) || jarvisCardOn(day.Add(cardEvery), jarvisdash.Snapshot{}) {
 		t.Error("the card came up with no server set")
@@ -131,14 +131,14 @@ func TestJarvisFocusRuns(t *testing.T) {
 	if ph, _ := focusAt(at); ph != focusNone {
 		t.Fatal("a focus with none started")
 	}
-	focusStart(at)
-	if ph, left := focusAt(at.Add(time.Minute)); ph != focusRunning || left != focusLen-time.Minute {
+	focusStart(at, focusDefault)
+	if ph, left := focusAt(at.Add(time.Minute)); ph != focusRunning || left != focusDefault-time.Minute {
 		t.Errorf("a minute in: phase %v, left %v", ph, left)
 	}
 	if !focusCardOn(at.Add(time.Minute)) {
 		t.Error("the focus card was not up while it ran")
 	}
-	if got := focusClock(focusLen - 23*time.Second); got != "24:37" {
+	if got := focusClock(focusDefault - 23*time.Second); got != "24:37" {
 		t.Errorf("clock reads %q, want 24:37", got)
 	}
 	if got := focusClock(500 * time.Millisecond); got != "0:01" {
@@ -156,8 +156,8 @@ func TestJarvisFocusRuns(t *testing.T) {
 	if ph, _ := focusAt(at); ph != focusNone {
 		t.Error("two taps in time did not cancel")
 	}
-	focusStart(at)
-	end := at.Add(focusLen)
+	focusStart(at, focusDefault)
+	end := at.Add(focusDefault)
 	if ph, _ := focusAt(end.Add(time.Second)); ph != focusDone {
 		t.Error("the focus did not end by itself")
 	}
@@ -165,7 +165,7 @@ func TestJarvisFocusRuns(t *testing.T) {
 	if ph, _ := focusAt(end.Add(time.Second)); ph != focusNone {
 		t.Error("a tap did not dismiss the done card")
 	}
-	focusStart(at)
+	focusStart(at, focusDefault)
 	if ph, _ := focusAt(end.Add(focusDoneFor + time.Second)); ph != focusNone {
 		t.Error("the done card never went away")
 	}
@@ -192,15 +192,11 @@ func TestJarvisFocusDraws(t *testing.T) {
 		clockAt = clockAt.Add(cardEvery)
 	}
 	clock := render(clockAt)
-	invite := at
-	for cardSlot(invite) != 3 {
-		invite = invite.Add(cardEvery)
-	}
-	imgs := map[string]*image.RGBA{"convite": render(invite)}
+	imgs := map[string]*image.RGBA{}
 	focusStop()
-	focusStart(clockAt)
+	focusStart(clockAt, focusDefault)
 	imgs["rodando"] = render(clockAt.Add(7*time.Minute + 3*time.Second)) // slot 0 or not, the focus holds the card
-	imgs["concluido"] = render(clockAt.Add(focusLen + 3*time.Second))
+	imgs["concluido"] = render(clockAt.Add(focusDefault + 3*time.Second))
 	for name, img := range imgs {
 		if bytes.Equal(img.Pix, clock.Pix) {
 			t.Errorf("%s: drew the clock", name)
@@ -212,7 +208,33 @@ func TestJarvisFocusDraws(t *testing.T) {
 			}
 		}
 	}
-	if bytes.Equal(imgs["convite"].Pix, imgs["rodando"].Pix) {
-		t.Error("the invitation and the running card look the same")
+}
+
+// The Focus card never comes up on its own; the voice asks for it, with a length, and can stop it.
+func TestJarvisFocusOnlyWhenAsked(t *testing.T) {
+	config.Use(filepath.Join(t.TempDir(), "state.json"))
+	focusStop()
+	t.Cleanup(focusStop)
+	at := time.Date(2026, 12, 6, 14, 0, 0, 0, time.Local)
+	for i := 0; i < 16; i++ {
+		if focusCardOn(at.Add(time.Duration(i) * cardEvery)) {
+			t.Fatal("the focus card came up unasked")
+		}
+	}
+	d := &Display{}
+	if got := d.focusAsked(0); got != "no focus was running" {
+		t.Errorf("stopping none said %q", got)
+	}
+	d.focusAsked(50)
+	now := time.Now()
+	if ph, left := focusAt(now); ph != focusRunning || left < 49*time.Minute || left > 50*time.Minute {
+		t.Errorf("asked for 50 minutes: phase %v, left %v", ph, left)
+	}
+	if !focusCardOn(now) {
+		t.Error("the focus card was not up after asking")
+	}
+	d.focusAsked(0)
+	if focusCardOn(time.Now()) {
+		t.Error("the focus card stayed up after stop")
 	}
 }
