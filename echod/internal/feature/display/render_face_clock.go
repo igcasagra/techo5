@@ -11,6 +11,10 @@ import (
 // the date beside it on the right. At night the face sleeps; a mood asked for (face_mood.go) shows on
 // it for a while, whatever the hour.
 func (r *renderer) faceClockStyle(s scene, box image.Rectangle) {
+	if focusCardOn(s.now) {
+		r.jarvisFocusCard(s, box) // fork: the Focus countdown (jarvis_focus.go)
+		return
+	}
 	if jarvisCardOn(s.now, s.jarvis) {
 		r.jarvisAgendaCard(s, box) // fork: today's agenda, in turn with the clock (jarvis_card.go)
 		return

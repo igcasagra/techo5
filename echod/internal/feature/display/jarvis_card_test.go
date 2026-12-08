@@ -36,14 +36,14 @@ func TestJarvisCardTurns(t *testing.T) {
 			off++
 		}
 	}
-	if on != 4 || off != 4 {
-		t.Errorf("in 8 turns the card was up %d and the clock %d, want 4 and 4", on, off)
+	if on != 2 || off != 6 {
+		t.Errorf("in 8 turns the agenda was up %d and the rest %d, want 2 and 6", on, off)
 	}
 	if jarvisCardOn(day, jarvisdash.Snapshot{}) || jarvisCardOn(day.Add(cardEvery), jarvisdash.Snapshot{}) {
 		t.Error("the card came up with no server set")
 	}
 	now := day
-	if !jarvisCardOn(now, j) {
+	for !jarvisCardOn(now, j) {
 		now = now.Add(cardEvery)
 	}
 	cardFlip.Add(1)
@@ -76,7 +76,7 @@ func TestJarvisCardDraws(t *testing.T) {
 	t.Cleanup(func() { _ = config.Set().Screen().ClockStyle("") })
 	cardFlip.Store(0)
 	at := time.Date(2026, 12, 6, 14, 0, 0, 0, time.Local)
-	if !jarvisCardOn(at, cardSnapshot(at)) {
+	for !jarvisCardOn(at, cardSnapshot(at)) {
 		at = at.Add(cardEvery)
 	}
 	clockAt := at.Add(cardEvery)
@@ -118,5 +118,101 @@ func TestJarvisCardDraws(t *testing.T) {
 			_ = png.Encode(f, clock)
 			f.Close()
 		}
+	}
+}
+
+// A tap on the invitation starts a focus that runs to the second and ends by itself; cancelling takes two
+// taps, and the done card is dismissed with one. The card stays up through all of it, night included.
+func TestJarvisFocusRuns(t *testing.T) {
+	config.Use(filepath.Join(t.TempDir(), "state.json"))
+	focusStop()
+	t.Cleanup(focusStop)
+	at := time.Date(2026, 12, 6, 14, 0, 0, 0, time.Local)
+	if ph, _ := focusAt(at); ph != focusNone {
+		t.Fatal("a focus with none started")
+	}
+	focusStart(at)
+	if ph, left := focusAt(at.Add(time.Minute)); ph != focusRunning || left != focusLen-time.Minute {
+		t.Errorf("a minute in: phase %v, left %v", ph, left)
+	}
+	if !focusCardOn(at.Add(time.Minute)) {
+		t.Error("the focus card was not up while it ran")
+	}
+	if got := focusClock(focusLen - 23*time.Second); got != "24:37" {
+		t.Errorf("clock reads %q, want 24:37", got)
+	}
+	if got := focusClock(500 * time.Millisecond); got != "0:01" {
+		t.Errorf("clock reads %q, want 0:01 (never 0:00 while running)", got)
+	}
+	focusTap(at)
+	if ph, _ := focusAt(at); ph != focusRunning || !focusArmed(at) {
+		t.Error("the first tap should only ask for a second one")
+	}
+	focusTap(at.Add(focusArmFor + time.Second)) // too late: asks again
+	if ph, _ := focusAt(at); ph != focusRunning {
+		t.Error("a late second tap cancelled")
+	}
+	focusTap(at.Add(focusArmFor + 2*time.Second))
+	if ph, _ := focusAt(at); ph != focusNone {
+		t.Error("two taps in time did not cancel")
+	}
+	focusStart(at)
+	end := at.Add(focusLen)
+	if ph, _ := focusAt(end.Add(time.Second)); ph != focusDone {
+		t.Error("the focus did not end by itself")
+	}
+	focusTap(end.Add(time.Second))
+	if ph, _ := focusAt(end.Add(time.Second)); ph != focusNone {
+		t.Error("a tap did not dismiss the done card")
+	}
+	focusStart(at)
+	if ph, _ := focusAt(end.Add(focusDoneFor + time.Second)); ph != focusNone {
+		t.Error("the done card never went away")
+	}
+}
+
+// The Focus card draws something other than the clock and the agenda, in each of its three states.
+func TestJarvisFocusDraws(t *testing.T) {
+	config.Use(filepath.Join(t.TempDir(), "state.json"))
+	previewFont(t)
+	if err := config.Set().Screen().ClockStyle(styleFaceClock); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = config.Set().Screen().ClockStyle(""); focusStop() })
+	cardFlip.Store(0)
+	t.Cleanup(func() { cardFlip.Store(0) })
+	render := func(now time.Time) *image.RGBA {
+		img := image.NewRGBA(image.Rect(0, 0, showWide, showHigh))
+		newRenderer(img).draw(scene{now: now, phase: "idle", jarvis: cardSnapshot(now)})
+		return img
+	}
+	at := time.Date(2026, 12, 6, 14, 0, 0, 0, time.Local)
+	clockAt := at
+	for cardSlot(clockAt) != 0 {
+		clockAt = clockAt.Add(cardEvery)
+	}
+	clock := render(clockAt)
+	invite := at
+	for cardSlot(invite) != 3 {
+		invite = invite.Add(cardEvery)
+	}
+	imgs := map[string]*image.RGBA{"convite": render(invite)}
+	focusStop()
+	focusStart(clockAt)
+	imgs["rodando"] = render(clockAt.Add(7*time.Minute + 3*time.Second)) // slot 0 or not, the focus holds the card
+	imgs["concluido"] = render(clockAt.Add(focusLen + 3*time.Second))
+	for name, img := range imgs {
+		if bytes.Equal(img.Pix, clock.Pix) {
+			t.Errorf("%s: drew the clock", name)
+		}
+		if dir := os.Getenv("SHOW_PREVIEW"); dir != "" {
+			if f, err := os.Create(filepath.Join(dir, "jarvis-foco-"+name+".png")); err == nil {
+				_ = png.Encode(f, img)
+				f.Close()
+			}
+		}
+	}
+	if bytes.Equal(imgs["convite"].Pix, imgs["rodando"].Pix) {
+		t.Error("the invitation and the running card look the same")
 	}
 }
