@@ -34,10 +34,14 @@ func (r *renderer) faceClockStyle(s scene, box image.Rectangle) {
 	const ref = 200
 	f := r.styleFace(true, ref)
 	date := r.s(48) // the date's line under the time
-	scale := math.Min(float64(room-aw)*0.96/float64(r.width(f, hm)), float64(box.Dy()-date)*0.5/float64(capHeight(f)))
+	dollar := 0     // fork: the dollar's line under the date, when there is a quote (jarvis_dollar.go)
+	if dollarShown(s) {
+		dollar = r.s(dollarLineHeight)
+	}
+	scale := math.Min(float64(room-aw)*0.96/float64(r.width(f, hm)), float64(box.Dy()-date-dollar)*0.5/float64(capHeight(f)))
 	f = r.styleFace(true, int(ref*scale))
 	w, h := r.width(f, hm), capHeight(f)
-	top := box.Min.Y + (box.Dy()-h-date)/2
+	top := box.Min.Y + (box.Dy()-h-date-dollar)/2
 	base := top + h
 	r.text(f, hm, left, base, cream)
 	if ampm != "" {
@@ -46,6 +50,9 @@ func (r *renderer) faceClockStyle(s scene, box image.Rectangle) {
 	// The whole time opens the calendar, as the date does under the classic face.
 	r.setDateAt(image.Rect(left, top, left+w+aw, base))
 	r.styleDateIn(r.small, s, left, base+date-r.s(8), -1, room)
+	if dollar > 0 {
+		r.jarvisDollarLine(s.jarvis.Dollar, left, base+date-r.s(8)+dollar, room)
+	}
 }
 
 // faceClockPhase is the look the face wears on the clock: the mood asked for, else asleep at night,

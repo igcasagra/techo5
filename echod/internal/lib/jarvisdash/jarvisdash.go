@@ -48,12 +48,27 @@ type Agenda struct {
 	Failure string   `json:"erro"`
 }
 
+// Dollar is the day's US dollar in reais, which the server keeps current on its own.
+type Dollar struct {
+	Value   float64  `json:"valor"`
+	VarPct  *float64 `json:"var_pct"` // the day's change in percent; nil when the source gives none
+	Stale   bool     `json:"desatualizado"`
+	Failure string   `json:"erro"`
+}
+
 // Snapshot is the last answer.
 type Snapshot struct {
 	Configured bool      // an address and a token are set: otherwise there is nothing to ask
 	OK         bool      // the last answer came
 	At         time.Time // when it came
 	Agenda     Agenda
+	Dollar     Dollar
+}
+
+// DollarFresh is whether the snapshot holds a recent dollar quote that is fit to draw.
+func (s Snapshot) DollarFresh(now time.Time) bool {
+	d := s.Dollar
+	return s.OK && d.Failure == "" && !d.Stale && d.Value > 0 && now.Sub(s.At) < StaleAfter && now.Sub(s.At) > -StaleAfter
 }
 
 // Fresh is whether the snapshot is a recent, whole answer for the agenda.
@@ -81,12 +96,12 @@ func loop() {
 		wait := notSetIn
 		if addr != "" && token != "" {
 			ctx, cancel := context.WithTimeout(context.Background(), within)
-			ag, err := fetch(ctx, http.DefaultClient, addr+"/api/dash", token)
+			ag, dol, err := fetch(ctx, http.DefaultClient, addr+"/api/dash", token)
 			cancel()
 			mu.Lock()
 			last.Configured = true
 			if err == nil {
-				last.OK, last.At, last.Agenda = true, time.Now(), ag
+				last.OK, last.At, last.Agenda, last.Dollar = true, time.Now(), ag, dol
 				wait = every
 			} else {
 				last.OK = false // the old agenda stays for Fresh to judge by its age
@@ -103,10 +118,10 @@ func loop() {
 }
 
 // fetch asks the server once. The token goes to the address given and never on to one a redirect names.
-func fetch(ctx context.Context, c *http.Client, url, token string) (Agenda, error) {
+func fetch(ctx context.Context, c *http.Client, url, token string) (Agenda, Dollar, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return Agenda{}, err
+		return Agenda{}, Dollar{}, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/json")
@@ -114,27 +129,32 @@ func fetch(ctx context.Context, c *http.Client, url, token string) (Agenda, erro
 	cc.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	resp, err := cc.Do(req)
 	if err != nil {
-		return Agenda{}, err
+		return Agenda{}, Dollar{}, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return Agenda{}, fmt.Errorf("jarvis dash: status %d", resp.StatusCode)
+		return Agenda{}, Dollar{}, fmt.Errorf("jarvis dash: status %d", resp.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer+1))
 	if err != nil {
-		return Agenda{}, err
+		return Agenda{}, Dollar{}, err
 	}
 	if len(body) > maxAnswer {
-		return Agenda{}, errors.New("jarvis dash: answer too long")
+		return Agenda{}, Dollar{}, errors.New("jarvis dash: answer too long")
 	}
 	var out struct {
 		Agenda *Agenda `json:"agenda"`
+		Dollar *Dollar `json:"dolar"` // an older server has none: the dollar is then left out, not an error
 	}
 	if err := json.Unmarshal(body, &out); err != nil {
-		return Agenda{}, err
+		return Agenda{}, Dollar{}, err
 	}
 	if out.Agenda == nil {
-		return Agenda{}, errors.New("jarvis dash: no agenda in the answer")
+		return Agenda{}, Dollar{}, errors.New("jarvis dash: no agenda in the answer")
 	}
-	return *out.Agenda, nil
+	var dol Dollar
+	if out.Dollar != nil {
+		dol = *out.Dollar
+	}
+	return *out.Agenda, dol, nil
 }
