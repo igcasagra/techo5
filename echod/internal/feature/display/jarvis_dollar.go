@@ -3,6 +3,7 @@
 package display
 
 import (
+	"image/color"
 	"math"
 	"strconv"
 	"strings"
@@ -24,9 +25,9 @@ func dollarShown(s scene) bool {
 }
 
 // dollarParts is the quote as it is written in Brazil, split in the price and the change:
-// "US$ 5,70" and "+0,16%". The change is empty when the source gave none.
+// "Dólar R$ 5,70" and "+0,16%". The change is empty when the source gave none.
 func dollarParts(d jarvisdash.Dollar) (price, change string) {
-	price = "US$ " + commaFixed(d.Value)
+	price = "Dólar R$ " + commaFixed(d.Value)
 	if d.VarPct == nil {
 		return price, ""
 	}
@@ -46,6 +47,23 @@ func commaFixed(v float64) string {
 	return strings.Replace(strconv.FormatFloat(v, 'f', 2, 64), ".", ",", 1)
 }
 
+// The change's inks: green for a rise, red for a fall, the quiet gray when it has not moved.
+var (
+	dollarUp   = color.RGBA{0x5f, 0xc9, 0x6e, 0xff}
+	dollarDown = color.RGBA{0xe5, 0x5c, 0x4f, 0xff}
+)
+
+// dollarInk is the ink of the change as dollarParts wrote it, by its sign.
+func dollarInk(change string) color.Color {
+	switch {
+	case strings.HasPrefix(change, "+"):
+		return dollarUp
+	case strings.HasPrefix(change, "-"):
+		return dollarDown
+	}
+	return dim
+}
+
 // jarvisDollarLine draws the dollar line at x on the baseline, within room.
 func (r *renderer) jarvisDollarLine(d jarvisdash.Dollar, x, baseline, room int) {
 	price, change := dollarParts(d)
@@ -53,7 +71,7 @@ func (r *renderer) jarvisDollarLine(d jarvisdash.Dollar, x, baseline, room int) 
 	if change != "" {
 		cx := x + r.width(r.small, price) + r.s(16)
 		if cx+r.width(r.small, change) <= x+room {
-			r.text(r.small, change, cx, baseline, dim)
+			r.text(r.small, change, cx, baseline, dollarInk(change))
 		}
 	}
 }

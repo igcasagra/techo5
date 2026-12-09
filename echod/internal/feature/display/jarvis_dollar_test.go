@@ -5,6 +5,7 @@ package display
 import (
 	"bytes"
 	"image"
+	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
@@ -23,15 +24,24 @@ func TestDollarParts(t *testing.T) {
 		d             jarvisdash.Dollar
 		price, change string
 	}{
-		{jarvisdash.Dollar{Value: 5.6975, VarPct: pct(0.16)}, "US$ 5,70", "+0,16%"},
-		{jarvisdash.Dollar{Value: 5.4, VarPct: pct(-1.234)}, "US$ 5,40", "-1,23%"},
-		{jarvisdash.Dollar{Value: 5.4, VarPct: pct(0)}, "US$ 5,40", "0,00%"},
-		{jarvisdash.Dollar{Value: 5.4, VarPct: pct(-0.002)}, "US$ 5,40", "0,00%"},
-		{jarvisdash.Dollar{Value: 5.4}, "US$ 5,40", ""},
+		{jarvisdash.Dollar{Value: 5.6975, VarPct: pct(0.16)}, "Dólar R$ 5,70", "+0,16%"},
+		{jarvisdash.Dollar{Value: 5.4, VarPct: pct(-1.234)}, "Dólar R$ 5,40", "-1,23%"},
+		{jarvisdash.Dollar{Value: 5.4, VarPct: pct(0)}, "Dólar R$ 5,40", "0,00%"},
+		{jarvisdash.Dollar{Value: 5.4, VarPct: pct(-0.002)}, "Dólar R$ 5,40", "0,00%"},
+		{jarvisdash.Dollar{Value: 5.4}, "Dólar R$ 5,40", ""},
 	} {
 		price, change := dollarParts(c.d)
 		if price != c.price || change != c.change {
 			t.Errorf("%+v: got %q %q, want %q %q", c.d, price, change, c.price, c.change)
+		}
+	}
+}
+
+// A rise is green, a fall red, and no move the quiet gray.
+func TestDollarInk(t *testing.T) {
+	for change, want := range map[string]color.Color{"+0,16%": dollarUp, "-1,23%": dollarDown, "0,00%": dim, "": dim} {
+		if got := dollarInk(change); got != want {
+			t.Errorf("dollarInk(%q) = %v, want %v", change, got, want)
 		}
 	}
 }
